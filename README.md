@@ -24,6 +24,7 @@ and a `texture_ddna_gloss.dds` file.
 - Option for safe file handling (prevents overwriting originals)
 - Properly handles DDS cubemaps and signed distance fields (SDF) files
 - Converts DDNA (split normal and gloss textures) into a pair of files
+- Converts BC4/BC5 SNORM textures to UNORM without re-encoding (only block endpoints change, within 1/255) so tools without SNORM support, such as Blender, can read them. Already-combined files are converted too.
 
 ## Installation
 

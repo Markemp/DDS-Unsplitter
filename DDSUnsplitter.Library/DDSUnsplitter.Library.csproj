@@ -7,7 +7,7 @@
     
     <!-- NuGet Package Properties -->
     <PackageId>DDSUnsplitter</PackageId>
-    <PackageVersion>1.0.1</PackageVersion>
+    <PackageVersion>1.2.0</PackageVersion>
     <Title>DDS Unsplitter Library</Title>
     <Description>A .NET library for combining split DDS (DirectDraw Surface) texture files back into single files, with support for CryEngine-specific formatting, mipmaps, and cubemaps.</Description>
     <Company>Heffay Presents</Company>
@@ -18,7 +18,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>dds;texture;graphics;cryengine;mipmap;cubemap;directdraw;surface</PackageTags>
-    <PackageReleaseNotes>Initial release with support for combining split DDS files including CryEngine format support.</PackageReleaseNotes>
+    <PackageReleaseNotes>BC4/BC5 SNORM textures (e.g. CryEngine normal maps) are converted to UNORM when combined, including files that are already combined, so tools without SNORM support can read them.</PackageReleaseNotes>
     <NoWarn>CS1591</NoWarn>
     
     <!-- Generate package on build -->
