@@ -54,6 +54,7 @@ public class DDSUnsplitter
         if (fileSet.IsAlreadyCombined)
         {
             Console.WriteLine($"File {fileSet.HeaderFile} is already a valid DDS file. Skipping combining.");
+            SnormConverter.ConvertFile(fileSet.HeaderFile);
             return fileSet.HeaderFile;
         }
 
@@ -62,6 +63,7 @@ public class DDSUnsplitter
 
         // Combine main texture files
         CombineFiles(outputPath, headerInfo, fileSet.HeaderFile, fileSet.MipmapFiles);
+        SnormConverter.ConvertFile(outputPath);
 
         // If there's a gloss texture, combine those files too
         if (fileSet.GlossHeaderFile != null && fileSet.GlossMipmapFiles != null)
@@ -71,6 +73,7 @@ public class DDSUnsplitter
                 Path.GetFileNameWithoutExtension(outputPath) + "_gloss" + Path.GetExtension(outputPath));
             var glossHeaderInfo = DdsHeader.Deserialize(fileSet.GlossHeaderFile);
             CombineFiles(glossOutputPath, glossHeaderInfo, fileSet.GlossHeaderFile, fileSet.GlossMipmapFiles);
+            SnormConverter.ConvertFile(glossOutputPath);
         }
 
         return outputPath;
