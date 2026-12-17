@@ -10,6 +10,9 @@ on:
 jobs:
   build-and-test:
     runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write  # NuGet Trusted Publishing (OIDC)
 
     steps:
     - uses: actions/checkout@v4
@@ -37,17 +40,23 @@ jobs:
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       run: dotnet pack DDSUnsplitter.Library --configuration Release --no-build --output nupkg
 
+    # Exchanges the GitHub OIDC token for a one-hour key (policy on nuget.org: markemp > Trusted Publishing)
+    - name: NuGet login
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      uses: NuGet/login@v1
+      id: login
+      with:
+        user: markemp
+
     - name: Publish to NuGet
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       shell: pwsh
       run: |
         Get-ChildItem -Recurse -Path "./**/*.nupkg" | ForEach-Object {
           Write-Host "Publishing package: $($_.Name)"
-          dotnet nuget push $_.FullName --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+          dotnet nuget push $_.FullName --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
         }
         Get-ChildItem -Recurse -Path "./**/*.snupkg" | ForEach-Object {
           Write-Host "Publishing symbols: $($_.Name)"
-          dotnet nuget push $_.FullName --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+          dotnet nuget push $_.FullName --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
         }
-      env:
-        NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
