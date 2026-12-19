@@ -1,4 +1,4 @@
-using DDSUnsplitter.Library;
+﻿using DDSUnsplitter.Library;
 using DDSUnsplitter.Library.Models;
 using NUnit.Framework;
 
@@ -197,7 +197,7 @@ public class SnormConverterTests
         return path;
     }
 
-    private static byte[] DdsBytes(DxgiFormat format, int width, int height, int mips, int dataBytes, byte fill, bool endMarker)
+    internal static byte[] DdsBytes(DxgiFormat format, int width, int height, int mips, int dataBytes, byte fill, bool endMarker)
     {
         using var ms = new MemoryStream();
         using var w = new BinaryWriter(ms);
