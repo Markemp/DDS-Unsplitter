@@ -55,6 +55,7 @@ public class DDSUnsplitter
         {
             Console.WriteLine($"File {fileSet.HeaderFile} is already a valid DDS file. Skipping combining.");
             SnormConverter.ConvertFile(fileSet.HeaderFile);
+            ExtractAttachedGloss(fileSet.HeaderFile);
             return fileSet.HeaderFile;
         }
 
@@ -77,6 +78,46 @@ public class DDSUnsplitter
         }
 
         return outputPath;
+    }
+
+    /// <summary>
+    /// Writes the texture an unsplit file carries after its mips ("CExtAttC", its byte length, then a
+    /// complete DDS: KCD2's material atlas _ddna files keep their gloss there) as &lt;name&gt;_gloss.dds.
+    /// </summary>
+    /// <returns>The gloss file's path, or null if the file has no attached texture.</returns>
+    internal static string? ExtractAttachedGloss(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        var offset = EndOfMips(DdsHeader.Deserialize(path));
+        if (offset is null || offset + 12 > bytes.Length || !bytes.AsSpan((int)offset, 8).SequenceEqual("CExtAttC"u8))
+            return null;
+        var length = BitConverter.ToInt32(bytes, (int)offset.Value + 8);
+        var start = (int)offset.Value + 12;
+        if (length < DDS_HEADER_SIZE || start + length > bytes.Length || !bytes.AsSpan(start, 4).SequenceEqual("DDS "u8))
+            return null;
+
+        var glossPath = Path.Combine(Path.GetDirectoryName(path)!,
+            Path.GetFileNameWithoutExtension(path) + "_gloss" + Path.GetExtension(path));
+        File.WriteAllBytes(glossPath, bytes[start..(start + length)]);
+        SnormConverter.ConvertFile(glossPath);
+        return glossPath;
+    }
+
+    /// <summary>Where a file holding every mip would end them, or null for a format we can't size.</summary>
+    private static long? EndOfMips(HeaderInfo headerInfo)
+    {
+        var faces = (headerInfo.Header.Caps2 & DDSCaps2.CUBEMAP) != 0 ? 6 : 1;
+        long offset = DDS_HEADER_SIZE + (headerInfo.DXT10Header is null ? 0 : DXT10_HEADER_SIZE);
+        try
+        {
+            foreach (var (width, height) in GetMipMapSizes(headerInfo.Header))
+                offset += (long)CalculateMipSize(width, height, headerInfo) * faces;
+        }
+        catch (NotSupportedException)
+        {
+            return null;
+        }
+        return offset;
     }
 
     private static (string directory, string fileNameWithoutExtension) PrepareFileInfo(string baseFileName)
@@ -140,6 +181,10 @@ public class DDSUnsplitter
     {
         if (headerInfo is null)
             ArgumentNullException.ThrowIfNull(headerInfo);
+
+        // Holds every mip itself (unsplit, maybe with a texture attached after them)
+        if (file.Length >= EndOfMips(headerInfo))
+            return true;
 
         var offsets = CalculateMipmapOffsets(headerInfo);
 
