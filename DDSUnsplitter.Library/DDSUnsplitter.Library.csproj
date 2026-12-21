@@ -7,7 +7,7 @@
     
     <!-- NuGet Package Properties -->
     <PackageId>DDSUnsplitter</PackageId>
-    <PackageVersion>1.3.0</PackageVersion>
+    <PackageVersion>1.3.1</PackageVersion>
     <Title>DDS Unsplitter Library</Title>
     <Description>A .NET library for combining split DDS (DirectDraw Surface) texture files back into single files, with support for CryEngine-specific formatting, mipmaps, and cubemaps.</Description>
     <Company>Heffay Presents</Company>
@@ -18,7 +18,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>dds;texture;graphics;cryengine;mipmap;cubemap;directdraw;surface</PackageTags>
-    <PackageReleaseNotes>Unsplit DDNA files carrying their gloss attached after the mips (e.g. Kingdom Come: Deliverance 2's material atlas) are no longer mistaken for split files: they're converted in place and their gloss is written as _gloss.dds.</PackageReleaseNotes>
+    <PackageReleaseNotes>Combining a texture no longer takes the files of other textures whose names start with its own (glass_screen_1_a_mask_b beside glass_screen_1_a_mask): their headers and mips were mixed in and the texture overwritten.</PackageReleaseNotes>
     <NoWarn>CS1591</NoWarn>
     
     <!-- Generate package on build -->

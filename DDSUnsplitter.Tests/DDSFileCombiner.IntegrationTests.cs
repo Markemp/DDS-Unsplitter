@@ -1,4 +1,4 @@
-using DDSUnsplitter.Library;
+﻿using DDSUnsplitter.Library;
 using NUnit.Framework;
 using static DDSUnsplitter.Library.Models.DdsConstants;
 
@@ -166,6 +166,23 @@ public class DDSFileCombinerTests
         Assert.That(fileSet.GlossMipmapFiles, Does.Contain(Path.Combine(_tempDir, "gloss10_ddna.dds.1a")), "Missing gloss mipmap 1a");
         Assert.That(fileSet.GlossMipmapFiles, Does.Contain(Path.Combine(_tempDir, "gloss10_ddna.dds.2a")), "Missing gloss mipmap 2a");
         Assert.That(fileSet.GlossMipmapFiles, Does.Contain(Path.Combine(_tempDir, "gloss10_ddna.dds.3a")), "Missing gloss mipmap 3a");
+    }
+
+    [Test]
+    public void FindMatchingFiles_OtherTextureStartingWithTheName_IsLeftOut()
+    {
+        // Star Citizen keeps glass_screen_1_a_mask beside glass_screen_1_a_mask_b: matching the name
+        // as a prefix took _b's header and mixed both textures' mips into one file.
+        foreach (var suffix in new[] { ".dds.0", ".dds.1", ".dds.2", ".dds.3", ".dds.4", ".dds.a", ".dds.1a" })
+            File.WriteAllBytes(Path.Combine(_tempDir, "gloss10_ddna_b" + suffix), [0]);
+
+        var fileSet = Library.DDSUnsplitter.FindMatchingFiles(_tempDir, "gloss10_ddna");
+
+        Assert.That(fileSet.HeaderFile, Is.EqualTo(Path.Combine(_tempDir, "gloss10_ddna.dds")));
+        Assert.That(fileSet.MipmapFiles, Has.All.Contain("gloss10_ddna.dds."));
+        Assert.That(fileSet.MipmapFiles.Count, Is.EqualTo(3));
+        Assert.That(fileSet.GlossHeaderFile, Is.EqualTo(Path.Combine(_tempDir, "gloss10_ddna.dds.a")));
+        Assert.That(fileSet.GlossMipmapFiles, Has.All.Contain("gloss10_ddna.dds."));
     }
 
     [Test]
