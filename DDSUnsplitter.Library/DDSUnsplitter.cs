@@ -134,7 +134,8 @@ public class DDSUnsplitter
     internal static DdsFileSet FindMatchingFiles(string directory, string fileNameWithoutExtension)
     {
         var result = new DdsFileSet();
-        var allFiles = Directory.GetFiles(directory, $"{fileNameWithoutExtension}*")
+        // <name>.dds*, not <name>*: textures whose names start with this one (mask, mask_b) are others
+        var allFiles = Directory.GetFiles(directory, $"{fileNameWithoutExtension}.{DDS_EXTENSION}*")
             .Where(f => !f.Contains(".combined.", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
