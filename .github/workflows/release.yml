@@ -1,0 +1,115 @@
+name: Release
+
+# Push a tag such as v1.4.0 to build DDS-Unsplitter.exe and put it in a draft
+# GitHub release; write the notes there, then publish it.
+# A manual run only builds (and signs), leaving the files on the run's page.
+#
+# Signing is off until the repository variable SIGNPATH_ORGANIZATION_ID is set.
+# It also needs the secret SIGNPATH_API_TOKEN, and in SignPath the project,
+# artifact configuration and signing policy named below.
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # create the release
+  actions: read     # SignPath reads the uploaded artifact
+
+# Never cancel: that would orphan a signing request waiting in SignPath.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    # Set required reviewers on this environment in the repository's settings,
+    # or it stops nothing.
+    environment: production-signing
+    timeout-minutes: 420   # signing waits up to 6 h for approval in SignPath
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the project's version
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $version = dotnet msbuild DDS-Unsplitter/DDS-Unsplitter.csproj -getProperty:Version
+          if ($env:GITHUB_REF_NAME -ne "v$version") {
+            Write-Error "Tag $env:GITHUB_REF_NAME does not match version $version in DDS-Unsplitter.csproj"
+            exit 1
+          }
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+      - name: Publish
+        run: >
+          dotnet publish DDS-Unsplitter/DDS-Unsplitter.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained
+          -p:PublishSingleFile=true
+          -p:PublishTrimmed=true
+          --output publish
+
+      - name: Upload the exe
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: DDS-Unsplitter-unsigned
+          path: publish/DDS-Unsplitter.exe
+          if-no-files-found: error
+
+      - name: Sign the exe
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: DDS-Unsplitter
+          artifact-configuration-slug: dds-unsplitter-exe
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 21600
+          output-artifact-directory: signed
+
+      - name: Use the signed exe
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          # SignPath may return the exe itself or a zip holding it
+          Get-ChildItem signed -Recurse -Filter *.zip | Expand-Archive -DestinationPath signed/extracted
+          $exe = Get-ChildItem signed -Recurse -Filter DDS-Unsplitter.exe | Select-Object -First 1
+          if (-not $exe) { Write-Error "No DDS-Unsplitter.exe came back from SignPath"; exit 1 }
+          if (-not (Get-AuthenticodeSignature $exe.FullName).SignerCertificate) {
+            Write-Error "The exe SignPath returned is not signed"
+            exit 1
+          }
+          Copy-Item $exe.FullName publish/DDS-Unsplitter.exe -Force
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: DDS-Unsplitter-release
+          path: |
+            publish/DDS-Unsplitter.exe
+            publish/*.pdb
+
+      - name: Create the draft release
+        if: github.event_name == 'push'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem publish/DDS-Unsplitter.exe, publish/*.pdb
+          gh release create $env:GITHUB_REF_NAME --draft --verify-tag --title $env:GITHUB_REF_NAME --generate-notes $files.FullName
