@@ -123,6 +123,17 @@ The utility handles several DDS format variants:
 
 Interested in contributing? Please read our [Contributing Guidelines](https://github.com/Markemp/DDS-Unsplitter/blob/main/CONTRIBUTING.md).
 
+## Code Signing Policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org). Releases so far are unsigned: signing starts once SignPath Foundation accepts this project.
+
+| Role | Members |
+|------|---------|
+| Committers and reviewers | [Markemp](https://github.com/Markemp) |
+| Approvers | [Markemp](https://github.com/Markemp) |
+
+**Privacy policy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. See also the [Heffay Presents Privacy Policy](https://www.heffaypresents.com/Privacy).
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](https://github.com/Markemp/DDS-Unsplitter/blob/main/LICENSE) file for details.
