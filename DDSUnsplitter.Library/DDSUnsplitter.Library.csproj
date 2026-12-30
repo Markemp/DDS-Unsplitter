@@ -7,7 +7,7 @@
     
     <!-- NuGet Package Properties -->
     <PackageId>DDSUnsplitter</PackageId>
-    <PackageVersion>1.3.1</PackageVersion>
+    <PackageVersion>1.4.0</PackageVersion>
     <Title>DDS Unsplitter Library</Title>
     <Description>A .NET library for combining split DDS (DirectDraw Surface) texture files back into single files, with support for CryEngine-specific formatting, mipmaps, and cubemaps.</Description>
     <Company>Heffay Presents</Company>
@@ -18,7 +18,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>dds;texture;graphics;cryengine;mipmap;cubemap;directdraw;surface</PackageTags>
-    <PackageReleaseNotes>Combining a texture no longer takes the files of other textures whose names start with its own (glass_screen_1_a_mask_b beside glass_screen_1_a_mask): their headers and mips were mixed in and the texture overwritten.</PackageReleaseNotes>
+    <PackageReleaseNotes>Adds a .NET 10 build beside .NET 8, and DeletePieces, which deletes the files a texture was combined from once the combined texture is checked to be complete. Textures in ten or more pieces are combined in the right order. A missing header is reported with where to look for it.</PackageReleaseNotes>
     <NoWarn>CS1591</NoWarn>
     
     <!-- Generate package on build -->
