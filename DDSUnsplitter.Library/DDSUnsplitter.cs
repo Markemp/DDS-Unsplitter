@@ -81,6 +81,30 @@ public class DDSUnsplitter
     }
 
     /// <summary>
+    /// Deletes the pieces a texture was combined from (.dds.0, .dds.1, .dds.a, .dds.1a...), its original header
+    /// included. Deletes nothing unless the combined texture, and its gloss texture if it has one, hold every mip.
+    /// </summary>
+    /// <param name="baseFileName">Path to the combined texture</param>
+    /// <exception cref="InvalidOperationException">The texture isn't combined, or can't be checked</exception>
+    public static void DeletePieces(string baseFileName)
+    {
+        var (directory, name) = PrepareFileInfo(baseFileName);
+        var pieces = Directory.GetFiles(directory, $"{name}.{DDS_EXTENSION}.*")
+            .Where(f => System.Text.RegularExpressions.Regex.IsMatch(f, @"\.dds\.(\d+a?|a)$"))
+            .ToList();
+
+        var textures = new List<string> { Path.Combine(directory, $"{name}.{DDS_EXTENSION}") };
+        if (pieces.Any(f => f.EndsWith('a')))
+            textures.Add(Path.Combine(directory, $"{name}_gloss.{DDS_EXTENSION}"));
+
+        var incomplete = textures.FirstOrDefault(f => !HoldsEveryMip(f));
+        if (incomplete is not null)
+            throw new InvalidOperationException($"{incomplete} is not a complete texture, so no pieces were deleted");
+
+        pieces.ForEach(File.Delete);
+    }
+
+    /// <summary>
     /// Writes the texture an unsplit file carries after its mips ("CExtAttC", its byte length, then a
     /// complete DDS: KCD2's material atlas _ddna files keep their gloss there) as &lt;name&gt;_gloss.dds.
     /// </summary>
@@ -101,6 +125,14 @@ public class DDSUnsplitter
         File.WriteAllBytes(glossPath, bytes[start..(start + length)]);
         SnormConverter.ConvertFile(glossPath);
         return glossPath;
+    }
+
+    private static bool HoldsEveryMip(string path)
+    {
+        if (!File.Exists(path))
+            return false;
+        var headerInfo = DdsHeader.Deserialize(path);
+        return headerInfo.Header.MipMapCount > 0 && new FileInfo(path).Length >= EndOfMips(headerInfo);
     }
 
     /// <summary>Where a file holding every mip would end them, or null for a format we can't size.</summary>
@@ -150,7 +182,10 @@ public class DDSUnsplitter
 
         // Find main texture header and mipmaps
         var dds0File = allFiles.FirstOrDefault(f => f.EndsWith($".{DDS_EXTENSION}.0"));
-        result.HeaderFile = dds0File ?? baseFile ?? throw new FileNotFoundException("No header file found");
+        result.HeaderFile = dds0File ?? baseFile ?? throw new FileNotFoundException(allFiles.Count == 0
+            ? $"No files found for {fileNameWithoutExtension}.{DDS_EXTENSION}"
+            : $"No header file ({fileNameWithoutExtension}.{DDS_EXTENSION} or .{DDS_EXTENSION}.0) found beside the texture's pieces. "
+              + "The game may keep it in another .pak, such as Kingdom Come: Deliverance II's IPL_ ones. Extract that into the same folder.");
 
         // Get main texture mipmaps (files ending in .dds.1, .dds.2, etc.)
         result.MipmapFiles = allFiles
@@ -385,7 +420,8 @@ public class DDSUnsplitter
 
         var mipMapSizes = GetMipMapSizes(headerInfo.Header);
         var mipMapBytes = mipmapFiles
-            .OrderDescending()
+            .AsEnumerable()
+            .Reverse() // the highest number is the largest mip
             .Select(file =>
             {
                 // Use FileShare.ReadWrite to ensure we can read the file even if it's being accessed
