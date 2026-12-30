@@ -65,6 +65,9 @@ DDS-Unsplitter.exe <filename> [options]
 
 #### Options
 - `-s, --safe`: Prevents overwriting original files by adding '.combined' before the extension
+- `-c, --clean`: Deletes the split files (`.dds.0`, `.dds.1`, `.dds.a`...) once the texture is combined and checked to be complete. This includes the original header, so the only way back is to extract the texture again. Can't be used with `--safe`
+
+The exit code is 0, or 1 if something went wrong.
 
 #### Examples
 ```bash
@@ -76,6 +79,9 @@ DDS-Unsplitter.exe texture.dds --safe
 
 # Without extension
 DDS-Unsplitter.exe texture -s
+
+# Leave only the combined texture
+DDS-Unsplitter.exe texture.dds --clean
 
 # With full path
 DDS-Unsplitter.exe C:\game\textures\texture.dds
@@ -105,12 +111,14 @@ string customCombinedPath = DDSUnsplitter.Combine(
 #### API Reference
 
 - `DDSUnsplitter.Combine(string baseFileName, bool useSafeName = false, string combinedFileNameIdentifier = "combined")`: Main method to combine split DDS files
+- `DDSUnsplitter.DeletePieces(string baseFileName)`: Deletes the files a texture was combined from. Throws, deleting nothing, if the combined texture isn't complete
 
 ### Notes
 - Split files should be in the same directory
 - Files should be numbered sequentially (.0, .1, .2, etc.)
 - By default, it will overwrite the .dds file with the combined version and save the original file with a .0 extension
 - If a file has already been combined, it will be skipped
+- **No header file?** Every texture needs its header (`.dds` or `.dds.0`) beside its pieces, and some games keep the two in different `.pak` files. Kingdom Come: Deliverance II has most headers in the packs starting with `IPL_`: to combine textures from `Textures-part*.pak`, extract `IPL_Textures-part*.pak` into the same folder too
 
 ## File Format Support
 

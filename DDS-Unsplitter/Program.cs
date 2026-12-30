@@ -2,24 +2,28 @@
 
 class Program
 {
-    static void Main(string[] args)
+    /// <returns>0, or 1 when it fails</returns>
+    static int Main(string[] args)
     {
         if (args.Length == 0)
         {
             DisplayUsage();
-            return;
+            return 0;
         }
 
         try
         {
             string filename = "";
             bool useSafeName = false;
+            bool clean = false;
 
             // Parse arguments
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-s" || args[i] == "--safe")
                     useSafeName = true;
+                else if (args[i] == "-c" || args[i] == "--clean")
+                    clean = true;
                 else if (!args[i].StartsWith('-'))
                     filename = args[i];
             }
@@ -28,7 +32,13 @@ class Program
             {
                 Console.WriteLine("Error: No filename specified");
                 DisplayUsage();
-                return;
+                return 1;
+            }
+
+            if (clean && useSafeName)
+            {
+                Console.WriteLine("Error: --safe keeps the original files and --clean deletes them. Use one or the other.");
+                return 1;
             }
 
             // Ensure we have a proper path by combining with current directory if no path provided
@@ -37,10 +47,18 @@ class Program
 
             string combinedFile = Library.DDSUnsplitter.Combine(filename, useSafeName);
             Console.WriteLine($"Combined file: {combinedFile}");
+
+            if (clean)
+            {
+                Library.DDSUnsplitter.DeletePieces(filename);
+                Console.WriteLine("Deleted the split files.");
+            }
+            return 0;
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error: {ex.Message}");
+            return 1;
         }
     }
 
@@ -58,6 +76,8 @@ class Program
         Console.WriteLine("\nOptions:");
         Console.WriteLine("  -s, --safe  Use this flag to prevent overwriting the original .dds file.");
         Console.WriteLine("              The word '.combined' will be added before the file extension.");
+        Console.WriteLine("  -c, --clean Delete the split files (.dds.0, .dds.1, .dds.a...) once the texture is combined.");
+        Console.WriteLine("              This includes the original header, so it can't be undone without extracting again.");
         Console.WriteLine("\nExamples:");
         Console.WriteLine("  DDS-Unsplitter.exe .\\texture.dds");
         Console.WriteLine("  DDS-Unsplitter.exe texture.dds --safe");
